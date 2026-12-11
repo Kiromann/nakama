@@ -1,0 +1,10 @@
+cat << 'EOF' > .dockerignore
+.git
+.github
+.gitignore
+*.md
+*.log
+.env
+.env.*
+coverage.txt
+EOF
