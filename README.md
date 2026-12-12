@@ -27,6 +27,32 @@ The container image has been published and verified locally straight from GHCR w
 - **GitHub Package (GHCR)**: [ghcr.io/kiromann/nakama-portfolio](https://github.com/Kiromann/nakama/pkgs/container/nakama-portfolio)
 - **GitHub Actions Runs**: [View CI/CD Pipeline Runs](https://github.com/Kiromann/nakama/actions)
 
+---
+
+## 🧱 Week 3: Infrastructure as Code (OpenTofu + `kind`)
+
+Local Kubernetes cluster provisioning, environment namespaces, and GitHub repository metadata are managed declaratively under `infra/terraform/`:
+
+- **Cluster & Port Mapping (`kind`)**: Provisions the `nakama-portfolio` control-plane cluster on WSL2 with host-to-container port mappings (`8080:30080` and `7350:30350`) ready for upcoming ingress/application workloads.
+- **Environment Namespaces (`staging` & `prod`)**: Automatically creates `staging` and `prod` namespaces labeled with `managed-by=opentofu` using the `kubernetes` provider.
+- **GitHub Repository as Code**: Imports and manages `Kiromann/nakama` repository metadata (`description` and `topics`) via the `github` provider while protecting the repository with `prevent_destroy = true`.
+- **State & Secret Isolation**: Excludes `.terraform/`, `*.tfstate*`, and `*.tfvars` in `.gitignore`, passing `GITHUB_TOKEN` strictly via environment variables.
+
+### Cluster & Namespace Verification
+```bash
+\$ kind get clusters
+nakama-portfolio
+
+\$ kubectl get namespaces -l managed-by=opentofu
+NAME      STATUS   AGE
+prod      Active   77s
+staging   Active   77s
+
+\$ kubectl get nodes -o wide
+NAME                             STATUS   ROLES           AGE   VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                         KERNEL-VERSION                      CONTAINER-RUNTIME
+nakama-portfolio-control-plane   Ready    control-plane   28m   v1.31.0   172.19.0.2    <none>        Debian GNU/Linux 12 (bookworm)   6.18.58.1-microsoft-standard-WSL2   containerd://1.7.18
+```
+
 ### Local Pull & Version Verification
 ```bash
 \$ docker pull ghcr.io/kiromann/nakama-portfolio:48a8c7d
