@@ -1,3 +1,59 @@
+# 🚀 Nakama Containerization, DevSecOps CI/CD & GHCR Delivery
+
+This project demonstrates an end-to-end **CI/CD pipeline and Quality/Security Gate** implementation for a **Nakama** + **PostgreSQL** game server stack—covering automated smoke testing, layered security scanning, and automated container image publishing to **GitHub Container Registry (GHCR)**.
+
+---
+
+## 🏗️ Pipeline Architecture & Workflow (`.github/workflows/ci.yml`)
+
+The automated workflow triggers on pushes/PRs to the primary branch (`master`), development branch (`feat/ci-security-ghcr`), and manual triggers (`workflow_dispatch`):
+
+```text
+[Push / PR] ──▶ [1. Gitleaks Scan] ──▶ [2. Docker Compose Smoke Test] ──▶ [3. Trivy Image Scan] ──▶ [4. Push to GHCR]
+                  (Secret Gate)          (Healthcheck & :9100 Check)        (CRITICAL & HIGH)       (:<sha> & :latest)
+```
+
+1. **Secret Scanning (Gitleaks)**: Scans the repository for leaked credentials using a custom `.gitleaks.toml` baseline to filter out known open-source false positives, uploading the scan report as a workflow artifact (`gitleaks-results.sarif`).
+2. **Container Build & Smoke Test**: Builds the image from `Dockerfile.portfolio` and spins up the full stack via `docker-compose.portfolio.yml` alongside PostgreSQL 16. The pipeline waits for both services to pass their `healthy` checks before verifying the Prometheus/metrics endpoint on port `:9100`.
+3. **Vulnerability Scanning (Trivy)**: Scans the built Docker image for `CRITICAL` and `HIGH` severity vulnerabilities prior to registry release.
+4. **Registry Delivery (GHCR)**: Authenticates via `GITHUB_TOKEN` (configured with `packages: write` workflow permissions, repository *Read and write permissions*, and *Admin* role under package *Manage Actions access*) to push immutable `:<short-sha>` and `:latest` tags to `ghcr.io/kiromann/nakama-portfolio`.
+
+---
+
+## ✅ Proof of Work & Registry Verification
+
+The public container image has been published and verified locally straight from GHCR without requiring a local build:
+
+* **GitHub Package (GHCR)**: [ghcr.io/kiromann/nakama-portfolio](https://github.com)
+* **GitHub Actions Runs**: [View CI/CD Pipeline Runs](https://github.com)
+
+### Local Pull & Version Verification
+```bash
+\$ docker pull ghcr.io/kiromann/nakama-portfolio:48a8c7d
+48a8c7d: Pulling from kiromann/nakama-portfolio
+Digest: sha256:76f84b35f01374e50bb058e1b9bffdc306aa684726bd63d64cda6e437c2bc6ce
+Status: Downloaded newer image for ghcr.io/kiromann/nakama-portfolio:48a8c7d
+
+\$ docker run --rm ghcr.io/kiromann/nakama-portfolio:48a8c7d --version
+portfolio-v1+dev
+```
+
+### Quick Start (Running Full Stack from GHCR)
+```bash
+# 1. Prepare environment variables from the safe template
+cp .env.example .env
+
+# 2. Start the full stack (PostgreSQL + Nakama GHCR image)
+docker compose -f docker-compose.portfolio.yml up -d
+```
+
+---
+
+## 🔒 Security & Credential Hygiene
+* **Zero Hardcoded Secrets**: All local runs and CI smoke tests rely strictly on `.env.example` templates.
+* **Git & Docker Isolation**: Local `.env` files are excluded via both `.gitignore` and `.dockerignore` to prevent accidental commits or secret leakage into Docker image layers.
+
+
 <p align="center">
   <a href="https://heroiclabs.com" target="_blank" rel="noopener">
     <img src="./.github/nakama.png" alt="Nakama - Distributed server for social and realtime games and apps" />
