@@ -22,10 +22,10 @@ The automated workflow triggers on pushes/PRs to the primary branch (`master`), 
 
 ## ✅ Proof of Work & Registry Verification
 
-The public container image has been published and verified locally straight from GHCR without requiring a local build:
+The container image has been published and verified locally straight from GHCR without requiring a local build:
 
-* **GitHub Package (GHCR)**: [ghcr.io/kiromann/nakama-portfolio](https://github.com)
-* **GitHub Actions Runs**: [View CI/CD Pipeline Runs](https://github.com)
+- **GitHub Package (GHCR)**: [ghcr.io/kiromann/nakama-portfolio](https://github.com/Kiromann/nakama/pkgs/container/nakama-portfolio)
+- **GitHub Actions Runs**: [View CI/CD Pipeline Runs](https://github.com/Kiromann/nakama/actions)
 
 ### Local Pull & Version Verification
 ```bash
