@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "nakama.fullname" . }}
+  labels:
+    {{- include "nakama.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    type: {{ .Values.strategy.type }}
+    rollingUpdate:
+      maxSurge: {{ .Values.strategy.rollingUpdate.maxSurge }}
+      maxUnavailable: {{ .Values.strategy.rollingUpdate.maxUnavailable }}
+  selector:
+    matchLabels:
+      {{- include "nakama.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "nakama.selectorLabels" . | nindent 8 }}
+    spec:
+      initContainers:
+        {{- if .Values.postgres.enabled }}
+        - name: wait-for-postgres
+          image: "{{ .Values.postgres.image.repository }}:{{ .Values.postgres.image.tag }}"
+          imagePullPolicy: {{ .Values.postgres.image.pullPolicy }}
+          command:
+            - /bin/sh
+            - -c
+            - |
+              until pg_isready -h "{{ include "nakama.fullname" . }}-postgres" -p "{{ .Values.postgres.port }}" -U "{{ .Values.postgres.username }}"; do
+                echo "Waiting for PostgreSQL..."
+                sleep 2
+              done
+        {{- end }}
+        - name: migrate-db
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - /nakama/nakama
+            - migrate
+            - up
+            - --database.address
+            - "$(DATABASE_ADDRESS)"
+          env:
+            - name: DATABASE_ADDRESS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "nakama.fullname" . }}-postgres-secret
+                  key: DATABASE_ADDRESS
+      containers:
+        - name: nakama
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - "--database.address"
+            - "$(DATABASE_ADDRESS)"
+            - "--logger.level"
+            - "INFO"
+            - "--metrics.prometheus_port"
+            - "{{ .Values.nakama.ports.metrics }}"
+            - "--console.port"
+            - "{{ .Values.nakama.ports.console }}"
+          env:
+            - name: DATABASE_ADDRESS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "nakama.fullname" . }}-postgres-secret
+                  key: DATABASE_ADDRESS
+          ports:
+            - name: client
+              containerPort: {{ .Values.nakama.ports.client }}
+              protocol: TCP
+            - name: console
+              containerPort: {{ .Values.nakama.ports.console }}
+              protocol: TCP
+            - name: metrics
+              containerPort: {{ .Values.nakama.ports.metrics }}
+              protocol: TCP
+          livenessProbe:
+            {{- toYaml .Values.nakama.probes.liveness | nindent 12 }}
+          readinessProbe:
+            {{- toYaml .Values.nakama.probes.readiness | nindent 12 }}
+          resources:
+            {{- toYaml .Values.nakama.resources | nindent 12 }}

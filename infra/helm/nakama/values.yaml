@@ -1,0 +1,68 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/kiromann/nakama-portfolio
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 1
+    maxUnavailable: 0
+
+nakama:
+  nameOverride: ""
+  fullnameOverride: ""
+  ports:
+    client: 7350
+    console: 7351
+    metrics: 9100
+  nodePort:
+    metrics: 30080
+  config:
+    sessionEncryptionKey: "change-me-session-key-32-chars-min"
+    socketServerKey: "change-me-socket-key-32-chars-min"
+  probes:
+    liveness:
+      httpGet:
+        path: /
+        port: metrics
+      initialDelaySeconds: 10
+      periodSeconds: 10
+      timeoutSeconds: 3
+      failureThreshold: 3
+    readiness:
+      httpGet:
+        path: /
+        port: metrics
+      initialDelaySeconds: 5
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 3
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+postgres:
+  enabled: true
+  image:
+    repository: postgres
+    tag: "16-alpine"
+    pullPolicy: IfNotPresent
+  port: 5432
+  dbName: nakama
+  username: nakama
+  password: nakama_secret_password
+  storageSize: 1Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi

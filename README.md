@@ -38,6 +38,34 @@ Local Kubernetes cluster provisioning, environment namespaces, and GitHub reposi
 - **GitHub Repository as Code**: Imports and manages `Kiromann/nakama` repository metadata (`description` and `topics`) via the `github` provider while protecting the repository with `prevent_destroy = true`.
 - **State & Secret Isolation**: Excludes `.terraform/`, `*.tfstate*`, and `*.tfvars` in `.gitignore`, passing `GITHUB_TOKEN` strictly via environment variables.
 
+---
+
+## ⛵ Week 4: Kubernetes Deployment & Zero-Downtime (Helm)
+
+Nakama (`ghcr.io/kiromann/nakama-portfolio`) and PostgreSQL are packaged as a reusable Helm chart under `infra/helm/nakama/` and deployed to the `staging` namespace on the `nakama-portfolio` `kind` cluster:
+
+- **Probes & Resource Guardrails**: Configures HTTP `livenessProbe` and `readinessProbe` against the `:metrics` endpoint along with CPU/memory `requests` (`100m` / `128Mi`) and `limits` (`500m` / `512Mi`) on Nakama pods, plus `pg_isready` checks and a `wait-for-postgres` init container.
+- **Zero-Downtime Rolling Update & Rollback**: Uses a `RollingUpdate` strategy (`maxSurge: 1`, `maxUnavailable: 0`) so new pods become `Ready` before old pods are terminated, verified with zero failed HTTP probes (`OK=120, FAILS=0`) across `helm upgrade` and `helm rollback`.
+
+### Zero-Downtime Rollout & Rollback Verification
+```bash
+\$ helm history nakama-staging -n staging
+REVISION        UPDATED                         STATUS          CHART           APP VERSION     DESCRIPTION
+1               Sun Dec 13 02:13:23 2026        failed          nakama-0.1.0    portfolio-v1    Release "nakama-staging" failed: context deadline exceeded
+2               Sun Dec 13 02:18:57 2026        superseded      nakama-0.1.0    portfolio-v1    Upgrade "nakama-staging" failed: context canceled
+3               Sun Dec 13 02:21:29 2026        superseded      nakama-0.1.0    portfolio-v1    Upgrade complete
+4               Sun Dec 13 02:36:29 2026        deployed        nakama-0.1.0    portfolio-v1    Upgrade complete
+
+\$ cat /tmp/probe_result.log
+Selesai probe: OK=120, FAILS=0
+
+\$ kubectl get pods -n staging
+NAME                             READY   STATUS    RESTARTS   AGE
+nakama-staging-c49484799-8dc8k   1/1     Running   0          15m
+nakama-staging-c49484799-l76bz   1/1     Running   0          15m
+nakama-staging-postgres-0        1/1     Running   0          23m
+```
+
 ### Cluster & Namespace Verification
 ```bash
 \$ kind get clusters

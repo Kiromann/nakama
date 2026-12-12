@@ -1,0 +1,6 @@
+apiVersion: v2
+name: nakama
+description: Helm chart for deploying Nakama game server and PostgreSQL with zero-downtime rolling updates
+type: application
+version: 0.1.0
+appVersion: "portfolio-v1"
