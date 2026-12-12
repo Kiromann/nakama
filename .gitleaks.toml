@@ -1,0 +1,12 @@
+title = "Nakama Portfolio Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ignore known upstream public keys, docs examples, and minified UI assets"
+paths = [
+  "README\\.md$",
+  "console/ui/dist/",
+  "main\\.go$"
+]

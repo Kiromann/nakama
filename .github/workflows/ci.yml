@@ -1,0 +1,86 @@
+name: CI Security & Container Pipeline
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}-portfolio
+
+jobs:
+  secret-scan:
+    name: Secret Scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build-test-scan-push:
+    name: Build, Smoke Test, Trivy & GHCR Push
+    needs: secret-scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare local .env for smoke test
+        run: cp .env.example .env
+
+      - name: Build and start stack with Docker Compose
+        run: |
+          docker compose -f docker-compose.portfolio.yml up -d --build
+
+      - name: Wait and verify stack health
+        run: |
+          timeout 120 bash -c '
+            until [ "$(docker inspect --format="{{.State.Health.Status}}" nakama-postgres 2>/dev/null)" = "healthy" ] && \
+                  [ "$(docker inspect --format="{{.State.Health.Status}}" nakama-server 2>/dev/null)" = "healthy" ]; do
+              sleep 3
+            done
+          '
+          docker compose -f docker-compose.portfolio.yml ps
+          curl -sf http://localhost:9100/ | head -n 5
+
+      - name: Scan built image with Trivy
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: nakama-nakama:latest
+          format: table
+          exit-code: "0"
+          severity: CRITICAL,HIGH
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tag and push image to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          LOWER_IMAGE=$(echo "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}" | tr '[:upper:]' '[:lower:]')
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          docker tag nakama-nakama:latest "${LOWER_IMAGE}:${SHORT_SHA}"
+          docker tag nakama-nakama:latest "${LOWER_IMAGE}:latest"
+          docker push "${LOWER_IMAGE}:${SHORT_SHA}"
+          docker push "${LOWER_IMAGE}:latest"
+
+      - name: Tear down compose stack
+        if: always()
+        run: docker compose -f docker-compose.portfolio.yml down -v
