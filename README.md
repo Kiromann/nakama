@@ -47,6 +47,31 @@ Nakama (`ghcr.io/kiromann/nakama-portfolio`) and PostgreSQL are packaged as a re
 - **Probes & Resource Guardrails**: Configures HTTP `livenessProbe` and `readinessProbe` against the `:metrics` endpoint along with CPU/memory `requests` (`100m` / `128Mi`) and `limits` (`500m` / `512Mi`) on Nakama pods, plus `pg_isready` checks and a `wait-for-postgres` init container.
 - **Zero-Downtime Rolling Update & Rollback**: Uses a `RollingUpdate` strategy (`maxSurge: 1`, `maxUnavailable: 0`) so new pods become `Ready` before old pods are terminated, verified with zero failed HTTP probes (`OK=120, FAILS=0`) across `helm upgrade` and `helm rollback`.
 
+---
+
+## 🔄 Week 5: GitOps Continuous Delivery (Argo CD)
+
+Argo CD is installed in the `argocd` namespace on the `nakama-portfolio` `kind` cluster and continuously reconciles cluster state from Git (`master`, `infra/helm/nakama`) via `infra/gitops/nakama-staging-app.yaml`:
+
+- **Automated GitOps Reconciliation**: Configures an Argo CD `Application` (`nakama-staging`) targeting `staging` with `automated` sync (`prune: true`, `selfHeal: true`, and `CreateNamespace=true`).
+- **Zero-Manual-Apply Image Rollouts**: Updating the Nakama container image tag in Git (`infra/helm/nakama/values.yaml`) automatically triggers Argo CD sync and rolling pod replacement (`ghcr.io/kiromann/nakama-portfolio:8cceb7f`) without manual `kubectl apply` or `helm upgrade`.
+
+### Argo CD Sync & Image Auto-Update Verification
+```bash
+\$ kubectl get applications -n argocd
+NAME             SYNC STATUS   HEALTH STATUS
+nakama-staging   Synced        Healthy
+
+\$ kubectl get deployment nakama-staging -n staging -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
+ghcr.io/kiromann/nakama-portfolio:8cceb7f
+
+\$ kubectl get pods -n staging
+NAME                              READY   STATUS    RESTARTS   AGE
+nakama-staging-545d79d899-5f9gf   1/1     Running   0          67s
+nakama-staging-545d79d899-swqm7   1/1     Running   0          3m14s
+nakama-staging-postgres-0         1/1     Running   0          25h
+```
+
 ### Zero-Downtime Rollout & Rollback Verification
 ```bash
 \$ helm history nakama-staging -n staging
