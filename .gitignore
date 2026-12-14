@@ -724,3 +724,4 @@ MigrationBackup/
 *.tfvars
 !terraform.tfvars.example
 infra/terraform/*-config
+*:Zone.Identifier
