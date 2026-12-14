@@ -95,6 +95,11 @@ Monitoring, incident simulation, and full end-to-end documentation complete the 
 * **Incident Drill (Pod Termination & Self-Healing)**: Terminated an active `nakama-staging` pod (`nakama-staging-545d79d899-5f9gf`) during continuous HTTP probing; Kubernetes and the remaining healthy replica sustained traffic while replacement pod `nakama-staging-545d79d899-94bnd` reached `1/1 Running` with zero dropped probes (`OK=150, FAIL=0`).
 * **Demo Walkthrough**: [Watch End-to-End Observability & Self-Healing Incident Drill on YouTube](https://youtu.be/hAVTByhEI5k)
 
+### Observability & Incident Drill Preview
+
+![Grafana Staging Dashboard - CPU & Pod Self-Healing](docs/images/grafana-staging-observability.png)
+*Grafana dashboard showing `staging` namespace resource utilization (`4.23%` CPU requests, `23.2%` memory requests) and live pod replacement during the self-healing incident drill (`22:45` – `22:46 UTC`).*
+
 ### Incident Drill & Pod Recovery Verification
 
 ```bash
