@@ -71,6 +71,43 @@ nakama-staging-545d79d899-5f9gf   1/1     Running   0          67s
 nakama-staging-545d79d899-swqm7   1/1     Running   0          3m14s
 nakama-staging-postgres-0         1/1     Running   0          25h
 ```
+---
+
+## 📊 Observability, Incident Drill & Portfolio Documentation
+
+Monitoring, incident simulation, and full end-to-end documentation complete the DevSecOps portfolio on the `nakama-portfolio` `kind` cluster.
+
+### End-to-End Architecture
+
+```text
+[GitHub Repo (master)]
+       │
+       ├──▶ GitHub Actions CI/CD ──▶ Gitleaks ──▶ Compose Smoke Test ──▶ Trivy ──▶ GHCR
+       │
+       ├──▶ OpenTofu (infra/terraform/) ──▶ kind Cluster ("nakama-portfolio") + Namespaces + Repo Metadata
+       │
+       └──▶ Argo CD (infra/gitops/) ──▶ Helm Chart (infra/helm/nakama/) ──▶ staging Pods + Prometheus/Grafana
+```
+
+### Key Deliverables & Findings
+
+* **Prometheus & Grafana Observability**: Deployed `kube-prometheus-stack` in the `monitoring` namespace with a `ServiceMonitor` (`nakama-staging-metrics`) scraping `:9100` in `staging`, exposing CPU/memory utilization (`8.40%` CPU requests / `23.1%` memory requests in the `staging` namespace view) and pod CPU quota dashboards in Grafana (`127.0.0.1:3000`).
+* **Incident Drill (Pod Termination & Self-Healing)**: Terminated an active `nakama-staging` pod (`nakama-staging-545d79d899-5f9gf`) during continuous HTTP probing; Kubernetes and the remaining healthy replica sustained traffic while replacement pod `nakama-staging-545d79d899-94bnd` reached `1/1 Running` with zero dropped probes (`OK=150, FAIL=0`).
+* **Demo Walkthrough**: [Watch End-to-End Observability & Self-Healing Incident Drill on YouTube](https://youtu.be/hAVTByhEI5k)
+
+### Incident Drill & Pod Recovery Verification
+
+```bash
+$ kubectl get pods -n staging
+NAME                              READY   STATUS    RESTARTS        AGE
+nakama-staging-545d79d899-94bnd   1/1     Running   0               31s
+nakama-staging-545d79d899-swqm7   1/1     Running   3 (8m32s ago)   20h
+nakama-staging-postgres-0         1/1     Running   2 (8m32s ago)   46h
+
+$ cat /tmp/drill_probe.log
+Drill probe -> OK=150, FAIL=0
+```
+
 
 ### Zero-Downtime Rollout & Rollback Verification
 ```bash
