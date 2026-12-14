@@ -29,7 +29,7 @@ The container image has been published and verified locally straight from GHCR w
 
 ---
 
-## 🧱 Week 3: Infrastructure as Code (OpenTofu + `kind`)
+## 🧱 Infrastructure as Code (OpenTofu + `kind`)
 
 Local Kubernetes cluster provisioning, environment namespaces, and GitHub repository metadata are managed declaratively under `infra/terraform/`:
 
@@ -40,7 +40,7 @@ Local Kubernetes cluster provisioning, environment namespaces, and GitHub reposi
 
 ---
 
-## ⛵ Week 4: Kubernetes Deployment & Zero-Downtime (Helm)
+## ⛵ Kubernetes Deployment & Zero-Downtime (Helm)
 
 Nakama (`ghcr.io/kiromann/nakama-portfolio`) and PostgreSQL are packaged as a reusable Helm chart under `infra/helm/nakama/` and deployed to the `staging` namespace on the `nakama-portfolio` `kind` cluster:
 
@@ -49,7 +49,7 @@ Nakama (`ghcr.io/kiromann/nakama-portfolio`) and PostgreSQL are packaged as a re
 
 ---
 
-## 🔄 Week 5: GitOps Continuous Delivery (Argo CD)
+## 🔄 GitOps Continuous Delivery (Argo CD)
 
 Argo CD is installed in the `argocd` namespace on the `nakama-portfolio` `kind` cluster and continuously reconciles cluster state from Git (`master`, `infra/helm/nakama`) via `infra/gitops/nakama-staging-app.yaml`:
 
